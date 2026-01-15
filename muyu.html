@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>大侄子祈福木鱼</title>
+    <style>
+        body {
+            background-color: #1a1a1a; /* 护眼深色背景 */
+            color: #fff;
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden; /* 防止点击时屏幕乱动 */
+            user-select: none; /* 禁止选中文本 */
+            -webkit-tap-highlight-color: transparent; /* 去除点击高亮 */
+        }
+
+        h1 {
+            font-size: 24px;
+            color: #f1c40f; /* 金色标题 */
+            margin-bottom: 20px;
+            font-weight: normal;
+        }
+
+        #counter {
+            font-size: 40px;
+            font-weight: bold;
+            margin-bottom: 40px;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* 木鱼本体 - 用纯CSS画一个，不需要找图片 */
+        #muyu {
+            width: 200px;
+            height: 180px;
+            background: #d35400; /* 木头颜色 */
+            border-radius: 50% 50% 40% 40%;
+            position: relative;
+            box-shadow: 0 10px 0 #a04000;
+            cursor: pointer;
+            transition: transform 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 木鱼的“嘴巴”和纹理 */
+        #muyu::after {
+            content: '';
+            width: 160px;
+            height: 20px;
+            background: #a04000;
+            border-radius: 20px;
+            position: absolute;
+            top: 60%;
+        }
+        #muyu::before {
+            content: '';
+            width: 40px;
+            height: 40px;
+            background: #1a1a1a;
+            border-radius: 50%;
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        /* 点击时的动画效果 */
+        #muyu:active {
+            transform: scale(0.95) translateY(5px);
+            box-shadow: 0 5px 0 #a04000;
+        }
+
+        /* 飘起来的字 */
+        .float-text {
+            position: absolute;
+            color: #f1c40f;
+            font-size: 24px;
+            font-weight: bold;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-100px); opacity: 0; }
+        }
+
+        .tips {
+            margin-top: 50px;
+            color: #888;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🏮 云上大侄子祈福木鱼 🏮</h1>
+    <div id="counter">今日功德: 0</div>
+
+    <div id="muyu"></div>
+
+    <div class="tips">点击木鱼，积攒福气</div>
+
+    <script>
+        let count = 0;
+        const muyu = document.getElementById('muyu');
+        const counterDisplay = document.getElementById('counter');
+        
+        // 简单的木鱼声音 (使用AudioContext生成，无需外部文件)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound() {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            oscillator.type = 'sine';
+            // 模拟木鱼的频率，稍微低沉一点
+            oscillator.frequency.setValueAtTime(300, audioCtx.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+            
+            gainNode.gain.setValueAtTime(1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 0.2);
+        }
+
+        muyu.addEventListener('click', function(e) {
+            // 1. 播放声音
+            playSound();
+
+            // 2. 增加计数
+            count++;
+            counterDisplay.innerText = "今日功德: " + count;
+
+            // 3. 生成飘字动画
+            const text = document.createElement('div');
+            text.innerText = "功德 +1";
+            text.className = 'float-text';
+            
+            // 计算点击位置，让字从点击的地方飘起来
+            // 如果是点击事件对象存在，用点击位置；否则用屏幕中间
+            const x = e.clientX || window.innerWidth / 2;
+            const y = e.clientY || window.innerHeight / 2;
+            
+            text.style.left = (x - 30) + 'px'; // 稍微修正位置居中
+            text.style.top = (y - 50) + 'px';
+            
+            document.body.appendChild(text);
+
+            // 动画结束后删除元素，防止页面卡顿
+            setTimeout(() => {
+                text.remove();
+            }, 1000);
+        });
+        
+        // 防止双击放大
+        document.addEventListener('dblclick', function(event) {
+            event.preventDefault();
+        }, { passive: false });
+    </script>
+</body>
+</html>
